@@ -592,3 +592,45 @@ func TestEvaluateCarriesProvenance(t *testing.T) {
 		t.Error("expected at least one signal with no observation to carry nil provenance")
 	}
 }
+
+// The real dnsaid signal at full weight: an agent that publishes no DNS-AID
+// record (no observation) must score exactly what it scored without the
+// signal, and carry no dnsaid entry. This is the regression dADAAS measured,
+// where an unfed weighted signal divided every agent's integrity.
+func TestDNSAIDAbsenceLeavesIntegrityUnchanged(t *testing.T) {
+	dnssec := signals.DNSSECurity{}
+	store := fakeStore{obs: map[domain.SignalID]*domain.SignalObservation{
+		"dnssecurity": obs(`{"dnssec":true,"caa":true}`),
+	}}
+	prof := domain.ScoringProfile{
+		Name:             "dnsaid-on",
+		DimensionWeights: map[domain.Dimension]float64{domain.DimensionIntegrity: 1},
+		SignalWeights:    map[domain.SignalID]float64{"dnssecurity": 1, "dnsaid": 1},
+	}
+	eng := engine.New(store, registerAll(t, dnssec, signals.DNSAID{}), engine.DefaultThresholds(), time.Now)
+	ev, err := eng.Evaluate(context.Background(), domain.Agent{ID: "a"}, prof)
+	if err != nil {
+		t.Fatalf("Evaluate: %v", err)
+	}
+	dim := findDim(t, ev, domain.DimensionIntegrity)
+	if dim.Score != 100 {
+		t.Errorf("integrity = %d, want 100 (absent dnsaid excluded, not averaged in as 0)", dim.Score)
+	}
+	for _, s := range dim.SignalScores {
+		if s.SignalID == "dnsaid" {
+			t.Errorf("absent dnsaid must carry no signal score, got %+v", s)
+		}
+	}
+
+	// With an observation it does count: an unsigned, well-formed record
+	// with no registry protocols to compare scores 50 (well-formed pass,
+	// dnssec fail), so integrity is the mean of 100 and 50.
+	store.obs["dnsaid"] = obs(`{"owner":"a.example.com","dnssec":"insecure","records":[{"source":"txt","params":{"txtvers":"1","proto":"a2a"}}]}`)
+	ev, err = eng.Evaluate(context.Background(), domain.Agent{ID: "a"}, prof)
+	if err != nil {
+		t.Fatalf("Evaluate: %v", err)
+	}
+	if got := findDim(t, ev, domain.DimensionIntegrity).Score; got != 75 {
+		t.Errorf("integrity with dnsaid observation = %d, want 75", got)
+	}
+}

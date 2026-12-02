@@ -1,7 +1,8 @@
-// Package signals holds the eight built-in trust signals (design §4.4): four
-// raw-observation signals (certtype, dnssecurity, agentage, versionstability)
-// and four drift-verdict signals (certfingerprint.server/.identity,
-// dnsrecord.ans/.ans-badge). Each implements port.Signal, owning its own value
+// Package signals holds the nine built-in trust signals (design §4.4): four
+// raw-observation signals (certtype, dnssecurity, agentage, versionstability),
+// four drift-verdict signals (certfingerprint.server/.identity,
+// dnsrecord.ans/.ans-badge), and the absence-aware dnsaid conformance signal
+// (observe-only in the default profile; see docs/dnsaid-signal.md). Each implements port.Signal, owning its own value
 // schema (§5.2.1) and the risk codes + attestation tier it reports (§4.1). They
 // double as worked examples for out-of-tree custom signals.
 package signals
@@ -45,7 +46,7 @@ func attestationFor(expectedSource string) domain.Attestation {
 	}
 }
 
-// BuiltIns returns the eight built-in signals in a stable order. now supplies
+// BuiltIns returns the nine built-in signals in a stable order. now supplies
 // the clock for the derived agentage signal; pass nil to use time.Now.
 func BuiltIns(now func() time.Time) []port.Signal {
 	return []port.Signal{
@@ -57,5 +58,6 @@ func BuiltIns(now func() time.Time) []port.Signal {
 		CertFingerprintIdentity(),
 		DNSRecordANS(),
 		DNSRecordANSBadge(),
+		DNSAID{},
 	}
 }

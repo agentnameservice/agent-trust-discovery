@@ -50,13 +50,18 @@ func run() int {
 		return 1
 	}
 
-	p := prober.New(prober.Config{
+	cfg := prober.Config{
 		BaseURL:  s.TargetURL,
 		AdminKey: s.AdminKey,
 		AIMID:    s.AIMID,
 		Now:      func() string { return time.Now().UTC().Format(time.RFC3339) },
 		Logger:   logger,
-	}, netProbe{timeout: s.Timeout}, &http.Client{Timeout: s.Timeout + 5*time.Second})
+	}
+	if s.DNSAIDResolver != "" {
+		cfg.DNSAID = dnsaidResolver{server: s.DNSAIDResolver, timeout: s.Timeout, keys: s.DNSAIDSVCBKeys}
+		logger.InfoContext(ctx, "prober: dnsaid probe enabled", "resolver", s.DNSAIDResolver, "svcbKeys", len(s.DNSAIDSVCBKeys))
+	}
+	p := prober.New(cfg, netProbe{timeout: s.Timeout}, &http.Client{Timeout: s.Timeout + 5*time.Second})
 
 	pass := func() error {
 		summary, err := p.RunOnce(ctx, events)
@@ -124,6 +129,7 @@ func (np netProbe) Cert(ctx context.Context, host string) (prober.CertResult, er
 	}
 	leaf := certs[0]
 	sum := sha256.Sum256(leaf.Raw)
+	spki := sha256.Sum256(leaf.RawSubjectPublicKeyInfo) // DANE-EE selector 1
 	// certType is a heuristic, not an authoritative validation-tier read.
 	// Presence of a Subject Organization is treated as OV, its absence as DV;
 	// EV detection is deferred entirely (v1). This over-reports OV: many DV /
@@ -136,7 +142,11 @@ func (np netProbe) Cert(ctx context.Context, host string) (prober.CertResult, er
 	if len(leaf.Subject.Organization) > 0 {
 		certType = "OV"
 	}
-	return prober.CertResult{Fingerprint: "SHA256:" + hex.EncodeToString(sum[:]), Type: certType}, nil
+	return prober.CertResult{
+		Fingerprint: "SHA256:" + hex.EncodeToString(sum[:]),
+		Type:        certType,
+		SPKISHA256:  hex.EncodeToString(spki[:]),
+	}, nil
 }
 
 func (np netProbe) TXT(ctx context.Context, name string) (string, error) {
