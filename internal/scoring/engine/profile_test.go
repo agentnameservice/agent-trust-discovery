@@ -7,6 +7,7 @@ import (
 
 	"github.com/agentnameservice/agent-trust-discovery/internal/domain"
 	"github.com/agentnameservice/agent-trust-discovery/internal/scoring/engine"
+	"github.com/agentnameservice/agent-trust-discovery/internal/scoring/signals"
 )
 
 // Guards that the shipped config profiles parse and have valid dimension keys.
@@ -111,5 +112,43 @@ func TestValidateSignalWeights(t *testing.T) {
 	bad := domain.ScoringProfile{Name: "bad", SignalWeights: map[domain.SignalID]float64{"nope": 1}}
 	if err := engine.ValidateSignalWeights(bad, known); err == nil {
 		t.Error("unknown signal: want error")
+	}
+}
+
+// The dnsaid example profile must load, name only built-in signals, and
+// differ from the shipped default in exactly one weight: dnsaid's.
+func TestDNSAIDExampleProfile(t *testing.T) {
+	ex, err := engine.LoadProfile("../../../config/examples/dnsaid-profile.yaml")
+	if err != nil {
+		t.Fatalf("LoadProfile: %v", err)
+	}
+	def, err := engine.LoadProfile("../../../config/default-profile.yaml")
+	if err != nil {
+		t.Fatalf("LoadProfile default: %v", err)
+	}
+	known := map[domain.SignalID]bool{}
+	for _, s := range signals.BuiltIns(nil) {
+		known[s.ID()] = true
+	}
+	for _, p := range []domain.ScoringProfile{ex, def} {
+		if err := engine.ValidateSignalWeights(p, known); err != nil {
+			t.Error(err)
+		}
+	}
+	if def.SignalWeights["dnsaid"] != 0 {
+		t.Errorf("default dnsaid weight = %v, want 0 (observe-only)", def.SignalWeights["dnsaid"])
+	}
+	if ex.SignalWeights["dnsaid"] != 1 {
+		t.Errorf("example dnsaid weight = %v, want 1", ex.SignalWeights["dnsaid"])
+	}
+	for id, w := range def.SignalWeights {
+		if id != "dnsaid" && ex.SignalWeights[id] != w {
+			t.Errorf("%s: example weight %v differs from default %v", id, ex.SignalWeights[id], w)
+		}
+	}
+	for d, w := range def.DimensionWeights {
+		if ex.DimensionWeights[d] != w {
+			t.Errorf("dimension %s: example %v differs from default %v", d, ex.DimensionWeights[d], w)
+		}
 	}
 }

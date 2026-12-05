@@ -2,7 +2,9 @@ package prober
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
+	"net"
 	"os"
 	"time"
 
@@ -18,6 +20,22 @@ type Settings struct {
 	Cadence     time.Duration
 	Timeout     time.Duration
 	AIMID       string
+	// DNSAIDResolver is the host:port of a DNSSEC-validating recursive
+	// resolver. Empty (the default) turns the dnsaid probe off.
+	DNSAIDResolver string
+	// DNSAIDSVCBKeys maps a private-use SvcParamKey number to the DNS-AID
+	// key name it carries. No numbers are assigned yet, so none are assumed.
+	DNSAIDSVCBKeys map[uint16]string
+}
+
+// isDNSAIDKeyName reports whether the dnsaid probe will name a key from
+// SVCB: the shared DAWN keys of draft-blwm-dawn-common-discovery-parameters-00.
+func isDNSAIDKeyName(name string) bool {
+	switch name {
+	case "proto", "desc-ref", "desc-ref-digest", "proto-ver", "path", "well-known", "title":
+		return true
+	}
+	return false
 }
 
 type configFile struct {
@@ -35,6 +53,10 @@ type configFile struct {
 	Provenance struct {
 		AIMID string `yaml:"aimId"`
 	} `yaml:"provenance"`
+	DNSAID struct {
+		Resolver string            `yaml:"resolver"`
+		SVCBKeys map[string]uint16 `yaml:"svcbKeys"` // key name → private-use number
+	} `yaml:"dnsaid"`
 }
 
 // LoadConfig reads the prober config from path.
@@ -58,6 +80,10 @@ func LoadConfig(path string) (Settings, error) {
 		}
 		timeout = d
 	}
+	keys, err := dnsaidKeys(cf.DNSAID.Resolver, cf.DNSAID.SVCBKeys)
+	if err != nil {
+		return Settings{}, err
+	}
 	return Settings{
 		TargetURL:   cf.Target.URL,
 		AdminKey:    cf.Target.AdminKey,
@@ -65,5 +91,36 @@ func LoadConfig(path string) (Settings, error) {
 		Cadence:     time.Duration(cf.Probe.Cadence) * time.Second,
 		Timeout:     timeout,
 		AIMID:       cf.Provenance.AIMID,
+
+		DNSAIDResolver: cf.DNSAID.Resolver,
+		DNSAIDSVCBKeys: keys,
 	}, nil
+}
+
+// dnsaidKeys validates the dnsaid block and inverts its key map.
+func dnsaidKeys(resolver string, byName map[string]uint16) (map[uint16]string, error) {
+	keys := make(map[uint16]string, len(byName))
+	for name, num := range byName {
+		if !isDNSAIDKeyName(name) {
+			return nil, fmt.Errorf("prober: dnsaid.svcbKeys: unknown key name %q", name)
+		}
+		// RFC 9460 §14.3.2: 65280-65534 is the private-use range. Mapping a
+		// standard key number to a DNS-AID name would misread real records.
+		if num < 65280 || num > 65534 {
+			return nil, fmt.Errorf("prober: dnsaid.svcbKeys.%s: %d is outside the private-use range 65280-65534", name, num)
+		}
+		if prev, dup := keys[num]; dup {
+			return nil, fmt.Errorf("prober: dnsaid.svcbKeys: %d mapped to both %q and %q", num, prev, name)
+		}
+		keys[num] = name
+	}
+	if len(keys) > 0 && resolver == "" {
+		return nil, errors.New("prober: dnsaid.svcbKeys is set but dnsaid.resolver is empty")
+	}
+	if resolver != "" {
+		if _, _, err := net.SplitHostPort(resolver); err != nil {
+			return nil, fmt.Errorf("prober: dnsaid.resolver %q must be host:port: %w", resolver, err)
+		}
+	}
+	return keys, nil
 }
