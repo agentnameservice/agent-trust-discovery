@@ -6,7 +6,7 @@
 ### Features
 
 * **signals:** add OpenShell policy-adherence signal as an opt-in example ([#36](https://github.com/agentnameservice/agent-trust-discovery/issues/36)) ([1d53162](https://github.com/agentnameservice/agent-trust-discovery/commit/1d5316215f5b90449db34f9871c65de6cd92c8f0)), closes [#35](https://github.com/agentnameservice/agent-trust-discovery/issues/35)
-
+* **engine:** add opt-in fail-closed gate on Evaluate error (refs [#24](https://github.com/agentnameservice/agent-trust-discovery/issues/24)) ([#49](https://github.com/agentnameservice/agent-trust-discovery/issues/49)) ([0cf59c8](https://github.com/agentnameservice/agent-trust-discovery/commit/0cf59c8a28acc8d8772d31719a899d066f3b2b53))
 
 ### Documentation
 
