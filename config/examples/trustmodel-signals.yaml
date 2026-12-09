@@ -18,6 +18,15 @@ signals:
   - id: trustmodel.safety.score
     dimension: safety
     threshold: 70
+  # safety.score (above) scores the AGENT's own behavior (subject defaults to
+  # agent). supplychain scores the TOOLS / MCP servers / packages the agent
+  # connects to (subject: tool) — a different unit in the same dimension. subject
+  # bucketing keeps the two from averaging across subjects, and composes beside
+  # any other tool-safety provider in this dimension (e.g. AgentAvow, issue #12).
+  - id: trustmodel.safety.supplychain
+    dimension: safety
+    subject: tool
+    threshold: 70
   # solvency scores the controlling ORGANIZATION, not the agent (subject: org),
   # so an index never averages an org score into an agent score (issue #9).
   - id: trustmodel.solvency.score
