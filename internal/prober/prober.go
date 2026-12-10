@@ -16,10 +16,13 @@ import (
 const observedAtPlaceholder = "2026-06-25T00:00:00Z" // stamped by the caller in real runs; fixed here for determinism
 
 // CertResult is what a live TLS handshake yields: the leaf certificate's
-// SHA256 fingerprint and its validation tier (DV/OV/EV/none).
+// SHA256 fingerprint and its validation tier (DV/OV/EV/none). SPKISHA256 is
+// the hex SHA-256 of the leaf's SubjectPublicKeyInfo, used only to check a
+// DANE-EE TLSA record (selector 1); empty when unknown.
 type CertResult struct {
 	Fingerprint string
 	Type        string
+	SPKISHA256  string
 }
 
 // Probe abstracts the live network operations so the projection logic is
@@ -40,6 +43,9 @@ type Config struct {
 	AIMID    string
 	Now      func() string // optional observedAt stamper; nil → a fixed placeholder
 	Logger   *slog.Logger  // optional; nil → slog.Default()
+	// DNSAID, when non-nil, enables the dnsaid observation (see dnsaid.go).
+	// nil (the default) leaves the prober's output exactly as before.
+	DNSAID DNSAIDProbe
 }
 
 // Prober produces live observations from TL events.
@@ -148,6 +154,14 @@ func (p *Prober) probeAgent(ctx context.Context, e tlevent.Event) []observationW
 			"agentId", e.ANSID, "host", host, "signal", "dnssecurity", "error", caaErr)
 	}
 	out = append(out, mk("dnssecurity", map[string]bool{"dnssec": false, "caa": caaErr == nil && caa}))
+
+	// dnsaid (raw, optional): DNS-AID records at the flat owner name. Emitted
+	// only when a record exists, never as a score-0 placeholder (dnsaid.go).
+	if p.cfg.DNSAID != nil {
+		if o, ok := p.dnsaidObservation(ctx, e, cert, certErr, mk); ok {
+			out = append(out, o)
+		}
+	}
 
 	return out
 }
