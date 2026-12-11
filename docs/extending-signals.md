@@ -161,7 +161,7 @@ your own score, such as `SAFETY_ACME_SCORE_LOW`.
 | `SAFETY_UNSAFE_EXEC` | Runs shell commands or evaluates code built from input (`exec`, `eval`, `subprocess` with a shell) |
 | `SAFETY_DYNAMIC_REMOTE_LOAD` | Downloads and runs code at run time |
 | `SAFETY_SECRET_EXPOSURE` | Hardcoded or leaked credentials, tokens or keys |
-| `SAFETY_EXFILTRATION` | Sends local data to an outside host |
+| `SAFETY_EXFILTRATION` | Sends local data (files, environment variables, credentials or user content) to a host the tool does not declare as its purpose |
 | `SAFETY_PROMPT_INJECTION` | Instructions aimed at the model in tool descriptions, schemas or outputs |
 | `SAFETY_HIDDEN_UNICODE` | Invisible or look-alike characters that hide text from a human reviewer |
 | `SAFETY_ANNOTATION_LIE` | A tool's declared behavior (for example `readOnlyHint`) contradicts what its code does |
@@ -173,12 +173,22 @@ your own score, such as `SAFETY_ACME_SCORE_LOW`.
 | `SAFETY_FS_ACCESS` | Reads or writes files outside the scope it declares |
 | `SAFETY_SCHEMA_RISK` | An input schema that accepts unbounded or dangerous values (raw commands, paths, URLs) |
 | `SAFETY_TOXIC_FLOW` | Untrusted input can reach a sensitive action through a chain of tools |
-| `SAFETY_LETHAL_TRIFECTA` | One tool set combines private data, untrusted content and an outbound channel |
+| `SAFETY_LETHAL_TRIFECTA` | The combination across a tool set: together, its tools read private data, take in untrusted content and can send data out. No single tool needs all three |
 | `SAFETY_OTHER` | A finding that fits none of the codes above |
 
 A broader code is fine if your scanner cannot tell the narrower cases apart;
 say in your signal's documentation which shared codes it covers. To add a
 condition, propose it in a PR that changes this table.
+
+One observation carries at most 16 risk codes (`maxRiskCodes`); an import with
+more is rejected. The table has 17 entries, so a provider whose scan matches
+all of them sends the highest-priority codes and keeps the full list of
+findings in the evidence report.
+
+The evaluation combines `riskFactors` across signals and removes duplicates, so
+the response shows which condition was flagged but not which provider flagged
+it. To trace a code to a particular scanner, follow the evidence linked from
+that provider's entry in `signalScores`.
 
 ## Activating a previously empty dimension (§4.6 two-gate rollout)
 
