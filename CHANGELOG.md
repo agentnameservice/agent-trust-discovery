@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.1.5](https://github.com/agentnameservice/agent-trust-discovery/compare/v0.1.4...v0.1.5) (2026-12-02)
+
+
+### Features
+
+* **signals:** add OpenShell policy-adherence signal as an opt-in example ([#36](https://github.com/agentnameservice/agent-trust-discovery/issues/36)) ([1d53162](https://github.com/agentnameservice/agent-trust-discovery/commit/1d5316215f5b90449db34f9871c65de6cd92c8f0)), closes [#35](https://github.com/agentnameservice/agent-trust-discovery/issues/35)
+* **engine:** add opt-in fail-closed gate on Evaluate error (refs [#24](https://github.com/agentnameservice/agent-trust-discovery/issues/24)) ([#49](https://github.com/agentnameservice/agent-trust-discovery/issues/49)) ([0cf59c8](https://github.com/agentnameservice/agent-trust-discovery/commit/0cf59c8a28acc8d8772d31719a899d066f3b2b53))
+
+### Documentation
+
+* state that config-registered signals are terms, never gates (refs [#24](https://github.com/agentnameservice/agent-trust-discovery/issues/24)) ([#30](https://github.com/agentnameservice/agent-trust-discovery/issues/30)) ([9821294](https://github.com/agentnameservice/agent-trust-discovery/commit/9821294e5dcb0e72c1356eb310569e9cbbfa0493))
+
+
+### Miscellaneous
+
+* adopt ANS governance and contribution licensing ([#38](https://github.com/agentnameservice/agent-trust-discovery/issues/38)) ([2bb5afc](https://github.com/agentnameservice/agent-trust-discovery/commit/2bb5afcc8883632738c54ce0f2b7cd5dcff0fe81))
+
+## [0.1.4](https://github.com/agentnameservice/agent-trust-discovery/compare/v0.1.3...v0.1.4) (2026-11-05)
+
+
+### Documentation
+
+* **demo:** print "dimension" instead of "pillar" in the walkthroughs ([#33](https://github.com/agentnameservice/agent-trust-discovery/issues/33)) ([44da42a](https://github.com/agentnameservice/agent-trust-discovery/commit/44da42a96ae1411fec190a7d98b46b583c8e007a))
+
 ## [0.1.3](https://github.com/agentnameservice/agent-trust-discovery/compare/v0.1.2...v0.1.3) (2026-09-29)
 
 

@@ -1,6 +1,7 @@
 name: CI
 
 on:
+  merge_group:
   push:
     branches: [main, dev]
   pull_request:
@@ -13,7 +14,7 @@ jobs:
     name: build & test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # full history for `git describe`
 
@@ -38,7 +39,7 @@ jobs:
 
       - name: upload coverage
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage
           path: coverage.out
@@ -48,7 +49,7 @@ jobs:
     name: lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
@@ -57,7 +58,7 @@ jobs:
       # supply-chain risk this pin closes. Trailing comment tracks the
       # human-readable version; bump both together.
       - name: golangci-lint
-        uses: golangci/golangci-lint-action@82606bf257cbaff209d206a39f5134f0cfbfd2ee # v9.2.1
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           version: v2.11.4 # must match GOLANGCI_LINT_VERSION in the Makefile
           # PR runs report only new issues (ergonomic — don't fail a PR on
