@@ -27,6 +27,7 @@ signalWeights:
   dnsrecord.ans:            1.0
   dnsrecord.ans-badge:      1.0
   # ── TrustModel Trust Index signals (vendor.dimension.name) ──
-  trustmodel.behavior.score:  1.0   # behavior
-  trustmodel.safety.score:    1.0   # safety
-  trustmodel.solvency.score:  1.0   # solvency
+  trustmodel.behavior.score:     1.0   # behavior
+  trustmodel.safety.score:       1.0   # safety (subject: agent)
+  trustmodel.safety.supplychain: 1.0   # safety (subject: tool)
+  trustmodel.solvency.score:     1.0   # solvency

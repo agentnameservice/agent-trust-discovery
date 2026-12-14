@@ -110,9 +110,11 @@ plus the generic `BEHAVIOR_TRUSTMODEL_SCORE_LOW` / `BEHAVIOR_TRUSTMODEL_UNKNOWN`
 privacy-violating output under normal and adversarial input.
 
 **Does NOT measure.** Content style — only violation rates. It scores the
-*agent's own* behavior; the static safety of the tools / MCP servers it connects
-to is a complementary supply-chain input (see AgentAvow, issue #12) that composes
-into `safety` through this same container.
+*agent's own* behavior (subject `agent`); the static safety of the tools / MCP
+servers it connects to is a complementary supply-chain input, scored separately
+as `trustmodel.safety.supplychain` (subject `tool`, §4 below) and by other
+tool-safety providers (e.g. AgentAvow, issue #12). Subject bucketing keeps
+agent-safety and tool-safety from averaging across subjects in this dimension.
 
 **How the score is derived (provider side).** TrustModel's independent safety
 score: a composite of `100 − normalized violation rate` across safety-violation
@@ -124,6 +126,47 @@ counted as signal.
 the generic `SAFETY_TRUSTMODEL_SCORE_LOW` / `SAFETY_TRUSTMODEL_UNKNOWN`.
 
 **Evidence.** Red-team probe + evaluation results referenced by `evidenceUrl`.
+
+---
+
+## 4. `trustmodel.safety.supplychain` — Tool & Supply-Chain Safety
+
+**Dimension:** `safety` · **Subject:** `tool`
+
+**Definition.** The static and provenance safety of the tools, MCP servers, and
+packages the agent connects to — the supply-chain surface a well-behaved agent
+can still dispatch into. Scored per connected tool/server and rolled up for the
+agent's declared tool set.
+
+**Does NOT measure.** The agent's own runtime behavior — that is
+`trustmodel.safety.score` (subject `agent`, §3). This signal is subject `tool`;
+an index MUST NOT average a `tool`-subject score into an `agent`-subject score
+in the same dimension (the `subject` bucket, #16). It composes beside any other
+`tool`-subject safety provider — this is the same seam AgentAvow (#12) plugs into,
+not a replacement for it; a relying party can carry more than one tool-safety
+provider and the index aggregates within the `tool` subject.
+
+**How the score is derived (provider side).** TrustModel's supply-chain scan over
+the agent's connected tools/MCP servers: a `0..100` composite of static-analysis
+and provenance checks — tool-poisoning / unsafe-exec surface, dynamic
+remote-load, credential / secret exposure, data-exfiltration surface, declared
+vs. observed capability drift (signed-definition / MCP rug-pull), dependency
+vulnerabilities (SBOM/CVE), and prompt-injection surface in tool descriptions.
+Lower surface → higher score. The derivation lives in the hydrator; core receives
+a generic `0..100` score so the container stays reusable by any tool-safety
+provider.
+
+**Provider risk codes.** e.g. `SAFETY_TOOL_POISONING`, `SAFETY_UNSAFE_EXEC`,
+`SAFETY_REMOTE_LOAD`, `SAFETY_CREDENTIAL_EXPOSURE`, `SAFETY_EXFILTRATION_SURFACE`,
+`SAFETY_CAPABILITY_DRIFT`, `SAFETY_DEPENDENCY_VULN`, `SAFETY_INJECTION_SURFACE`,
+plus the generic `SAFETY_TRUSTMODEL_SCORE_LOW` / `SAFETY_TRUSTMODEL_UNKNOWN`. All
+carry the `SAFETY_` dimension prefix; codes whose prefix doesn't match the
+signal's dimension are dropped by the container.
+
+**Evidence.** Per-tool scan report + per-finding `file:line` refs referenced by
+`evidenceUrl`, with the provider's attestation (if any) riding
+`provenance{aimId, evidenceUrl}` so a consumer can recompute the verdict offline
+rather than trust the container.
 
 ---
 
