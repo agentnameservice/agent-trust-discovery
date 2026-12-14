@@ -20,7 +20,7 @@ Pedagogy is the top goal. Every signal contributes an integer score, an active
 weight, and a human-readable explanation, all surfaced in the public API
 response, so the scoring is never a black box.
 
-> **Reference implementation, not production.** The eight built-in signals and
+> **Reference implementation, not production.** The nine built-in signals and
 > their score curves are deliberately simplified for clarity. Agent Trust
 > Discovery is independent of any specific agent registry or Agent Identity
 > Management (AIM) stack — it ingests observations through a documented HTTP
@@ -166,8 +166,8 @@ over time — it isn't pinned to `89`.)
 
 ### Built-in signals
 
-Eight illustrative signals in two families — **raw observations** and **drift
-verdicts**. A drift-verdict signal scores a `{expected, observed, matched, …}`
+Nine illustrative signals: eight in two families — **raw observations** and
+**drift verdicts** — plus the observe-only `dnsaid` conformance signal. A drift-verdict signal scores a `{expected, observed, matched, …}`
 comparison the hydrator already computed, so `agent-trust-discovery` never ingests
 transparency-log events itself.
 
@@ -181,6 +181,7 @@ transparency-log events itself.
 | `certfingerprint.identity` | drift | integrity | verdict `matched → 100`; mismatch → `0`; unsealed → `0` |
 | `dnsrecord.ans` | drift | integrity | verdict `matched → 100`; mismatch → `0`; unsealed → `0` |
 | `dnsrecord.ans-badge` | drift | integrity | verdict `matched → 100`; mismatch → `0`; unsealed → `0` |
+| `dnsaid` | raw, absence-aware | integrity | mean of the checks that apply to the agent's DNS-AID records (well-formed, `proto` matches registry, DNSSEC secure, DANE-EE TLSA matches); no record → excluded, not `0`. Weight `0` in `default`; see [docs/dnsaid-signal.md](docs/dnsaid-signal.md) |
 
 These curves are deliberately simplified for pedagogy (design §4.4); production
 Trust Index scoring is richer.
@@ -234,7 +235,7 @@ infrastructure dependencies. The defining boundary is the
                                                 │                  ▲           │
   read clients ── GET/POST /v1/ans/* ─────────► │ search service ──┤           │
                                                 │ scoring engine ──┘           │
-                                                │   8 built-in signals + plugins│
+                                                │   9 built-in signals + plugins│
                                                 └──────────────────────────────┘
 ```
 
@@ -296,7 +297,7 @@ JSON logging via `log/slog`; every request carries a `requestId`.
 ## Status
 
 **v1 ships** the full read API (search + detail with the spec-shaped Trust
-Evaluation), the admin import API, eight built-in signals across two families,
+Evaluation), the admin import API, nine built-in signals (eight across two families plus `dnsaid`),
 two scoring profiles, the `recommendedProfile` cascade, the stub hydrator that
 powers the offline demo, the optional real-signal prober, and the
 `agent-snapshot` live-capture step that realizes the TL-sourced sealed baseline

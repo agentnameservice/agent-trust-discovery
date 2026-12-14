@@ -22,3 +22,8 @@ signalWeights:
   certfingerprint.identity: 1.0   # integrity
   dnsrecord.ans:            1.0   # integrity
   dnsrecord.ans-badge:      1.0   # integrity
+  # DNS-AID conformance — observe-only. Absence-aware, so an agent with no
+  # DNS-AID record is left out entirely; at weight 0 a published record's
+  # score and explanation appear in signalScores but move neither the
+  # dimension nor the risk factors. See docs/dnsaid-signal.md for why.
+  dnsaid:                   0.0   # integrity

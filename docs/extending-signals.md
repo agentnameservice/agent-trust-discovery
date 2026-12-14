@@ -2,7 +2,7 @@
 
 A **signal** turns one piece of evidence about an agent into a score in
 `[0, 100]`, an explanation, an attestation tier, and zero or more risk codes.
-The eight built-ins (`internal/scoring/signals/`) are worked examples; adding
+The nine built-ins (`internal/scoring/signals/`) are worked examples (`dnsaid.go` is the one that implements `AbsenceAware`); adding
 your own is three steps and no code generation (design §4.3).
 
 > "Plug-in" here means *compile your own binary with extra signals registered* —

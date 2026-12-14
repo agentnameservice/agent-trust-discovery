@@ -29,6 +29,40 @@ func TestLoadConfig_ShippedYAML(t *testing.T) {
 	if s.AIMID != "did:web:demo-prober.local" {
 		t.Errorf("AIMID = %q", s.AIMID)
 	}
+	if s.DNSAIDResolver != "" || len(s.DNSAIDSVCBKeys) != 0 {
+		t.Errorf("dnsaid must ship off: resolver=%q keys=%v", s.DNSAIDResolver, s.DNSAIDSVCBKeys)
+	}
+}
+
+func TestLoadConfig_DNSAID(t *testing.T) {
+	write := func(body string) string {
+		p := filepath.Join(t.TempDir(), "c.yaml")
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	s, err := prober.LoadConfig(write("dnsaid:\n  resolver: 127.0.0.1:53\n  svcbKeys: { proto: 65481, desc-ref-digest: 65483 }\n"))
+	if err != nil {
+		t.Fatalf("LoadConfig: %v", err)
+	}
+	if s.DNSAIDResolver != "127.0.0.1:53" || s.DNSAIDSVCBKeys[65481] != "proto" || s.DNSAIDSVCBKeys[65483] != "desc-ref-digest" {
+		t.Errorf("got resolver=%q keys=%v", s.DNSAIDResolver, s.DNSAIDSVCBKeys)
+	}
+
+	bad := map[string]string{
+		"unknown key name":      "dnsaid:\n  resolver: 127.0.0.1:53\n  svcbKeys: { cap: 65400 }\n",
+		"standard key number":   "dnsaid:\n  resolver: 127.0.0.1:53\n  svcbKeys: { proto: 1 }\n",
+		"reserved 65535":        "dnsaid:\n  resolver: 127.0.0.1:53\n  svcbKeys: { proto: 65535 }\n",
+		"one number two names":  "dnsaid:\n  resolver: 127.0.0.1:53\n  svcbKeys: { proto: 65481, title: 65481 }\n",
+		"keys without resolver": "dnsaid:\n  svcbKeys: { proto: 65481 }\n",
+		"resolver without port": "dnsaid:\n  resolver: 127.0.0.1\n",
+	}
+	for name, body := range bad {
+		if _, err := prober.LoadConfig(write(body)); err == nil {
+			t.Errorf("%s: want error", name)
+		}
+	}
 }
 
 func TestLoadConfig_Errors(t *testing.T) {

@@ -11,3 +11,13 @@ probe:
   timeout: 5s                  # per-probe network timeout
 provenance:
   aimId: did:web:demo-prober.local
+dnsaid:
+  # DNS-AID probe (docs/dnsaid-signal.md). Off while resolver is empty.
+  # Point it at a DNSSEC-VALIDATING recursive resolver (host:port); a
+  # non-validating one makes every answer read "insecure".
+  resolver: ""
+  # SvcParamKey numbers for the shared DAWN keys. None are assigned by IANA
+  # yet and implementations differ, so nothing is assumed; TXT records (which
+  # use key names) are read regardless. Example:
+  #   svcbKeys: { proto: 65481, desc-ref: 65482, desc-ref-digest: 65483 }
+  svcbKeys: {}

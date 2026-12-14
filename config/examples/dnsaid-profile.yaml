@@ -1,0 +1,34 @@
+# DNS-AID conformance profile for agent-trust-discovery (OPT-IN EXAMPLE).
+#
+# This lives under config/examples/ so it is NOT auto-loaded. To use it, copy
+# this file into config/profiles/ (every *.yaml there is loaded and selectable
+# via ?profile=), or copy its dnsaid weight into your own profile.
+#
+# Same as the shipped default-profile.yaml, except the dnsaid signal counts
+# toward integrity. dnsaid is absence-aware: an agent that publishes no
+# DNS-AID record has no observation and scores exactly what it scores under
+# the default profile. Only agents that DO publish records are affected, by
+# how well those records agree with the registry and how they are signed.
+#
+# Before enabling, read docs/dnsaid-signal.md "Rollout": an observation is
+# not invalidated when a record is later withdrawn, so the last score stands
+# until the prober sees a record again.
+name: dnsaid
+dimensionWeights:
+  integrity: 1.0
+  identity:  1.0
+  solvency:  0.0   # empty in v1; no signals registered
+  behavior:  0.0   # empty in v1; no signals registered
+  safety:    0.0   # empty in v1; no signals registered
+signalWeights:
+  # ── ANS built-ins (unchanged) ──
+  certtype:                 1.0
+  dnssecurity:              1.0
+  agentage:                 1.0
+  versionstability:         1.0
+  certfingerprint.server:   1.0
+  certfingerprint.identity: 1.0
+  dnsrecord.ans:            1.0
+  dnsrecord.ans-badge:      1.0
+  # ── DNS-AID (draft-mozleywilliams-dawn-dnsaid-00) ──
+  dnsaid:                   1.0   # integrity

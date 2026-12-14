@@ -44,6 +44,7 @@ func TestBuiltInsShape(t *testing.T) {
 		{"certfingerprint.identity", domain.DimensionIntegrity, false},
 		{"dnsrecord.ans", domain.DimensionIntegrity, false},
 		{"dnsrecord.ans-badge", domain.DimensionIntegrity, false},
+		{"dnsaid", domain.DimensionIntegrity, false},
 	}
 	if len(got) != len(wants) {
 		t.Fatalf("BuiltIns count = %d, want %d", len(got), len(wants))
