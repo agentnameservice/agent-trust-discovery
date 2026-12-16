@@ -147,6 +147,49 @@ across all signals in registration order, de-duplicates while preserving order,
 and drops those from weight-0 signals. Name them `{DIMENSION}_{SIGNAL}_{CONDITION}`
 (e.g. `BEHAVIOR_UPTIME_LOW`), matching the built-ins.
 
+### Shared condition codes for tool-subject safety providers
+
+More than one provider can score tools in the `safety` dimension (`subject:
+tool`). When two providers report the same condition under different names, a
+consumer that filters or alerts on a risk code catches one provider and misses
+the other. For conditions that any tool scanner can find, use the shared code
+below and leave out the vendor segment. Keep the vendor segment for codes about
+your own score, such as `SAFETY_ACME_SCORE_LOW`.
+
+| Code | Condition in the tool, MCP server or package |
+|---|---|
+| `SAFETY_UNSAFE_EXEC` | Runs shell commands or evaluates code built from input (`exec`, `eval`, `subprocess` with a shell) |
+| `SAFETY_DYNAMIC_REMOTE_LOAD` | Downloads and runs code at run time |
+| `SAFETY_SECRET_EXPOSURE` | Hardcoded or leaked credentials, tokens or keys |
+| `SAFETY_EXFILTRATION` | Sends local data (files, environment variables, credentials or user content) to a host the tool does not declare as its purpose |
+| `SAFETY_PROMPT_INJECTION` | Instructions aimed at the model in tool descriptions, schemas or outputs |
+| `SAFETY_HIDDEN_UNICODE` | Invisible or look-alike characters that hide text from a human reviewer |
+| `SAFETY_ANNOTATION_LIE` | A tool's declared behavior (for example `readOnlyHint`) contradicts what its code does |
+| `SAFETY_ARTIFACT_DRIFT` | The tool definition or published artifact changed from the signed or previously seen version (rug pull) |
+| `SAFETY_VULNERABLE_DEPENDENCY` | Depends on a version with a known vulnerability (CVE or advisory) |
+| `SAFETY_INSTALL_HOOK` | Runs code at install time (for example `postinstall`, `setup.py`) |
+| `SAFETY_OBFUSCATION` | Encoded or packed code that hides what runs |
+| `SAFETY_INSECURE_DESERIALIZATION` | Loads untrusted data with an unsafe deserializer (`pickle`, unsafe YAML) |
+| `SAFETY_FS_ACCESS` | Reads or writes files outside the scope it declares |
+| `SAFETY_SCHEMA_RISK` | An input schema that accepts unbounded or dangerous values (raw commands, paths, URLs) |
+| `SAFETY_TOXIC_FLOW` | Untrusted input can reach a sensitive action through a chain of tools |
+| `SAFETY_LETHAL_TRIFECTA` | The combination across a tool set: together, its tools read private data, take in untrusted content and can send data out. No single tool needs all three |
+| `SAFETY_OTHER` | A finding that fits none of the codes above |
+
+A broader code is fine if your scanner cannot tell the narrower cases apart;
+say in your signal's documentation which shared codes it covers. To add a
+condition, propose it in a PR that changes this table.
+
+One observation carries at most 16 risk codes (`maxRiskCodes`); an import with
+more is rejected. The table has 17 entries, so a provider whose scan matches
+all of them sends the highest-priority codes and keeps the full list of
+findings in the evidence report.
+
+The evaluation combines `riskFactors` across signals and removes duplicates, so
+the response shows which condition was flagged but not which provider flagged
+it. To trace a code to a particular scanner, follow the evidence linked from
+that provider's entry in `signalScores`.
+
 ## Activating a previously empty dimension (§4.6 two-gate rollout)
 
 `solvency`, `behavior`, and `safety` ship empty (no signals, dimension weight
